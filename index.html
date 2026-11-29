@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Easy POS</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 16px;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-title { font-weight: 800; font-size: clamp(1rem, 4vw, 1.2rem); }
+    .brand-sub { font-size: 0.78rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; }
+    button, input, select {
+      font: inherit;
+    }
+    .icon-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 0.85rem; color: var(--muted); }
+    .field input, .field select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-success { background: var(--accent-2); }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 7px 11px; border-radius: 9px; font-size: 0.85rem; width: auto; }
+    .bill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      gap: 10px;
+    }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 8px 0;
+      font-size: 0.98rem;
+    }
+    .summary-line.total {
+      font-weight: 800;
+      font-size: 1.15rem;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 2px;
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+    .nav-btn span.ico { font-size: 1.35rem; line-height: 1; }
+    .nav-btn.active { color: var(--accent); font-weight: 700; }
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      z-index: 60;
+      display: none;
+      font-size: 0.88rem;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .alert-box {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+    .cart-glide-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 70;
+      overflow: hidden;
+    }
+    .cart-glide-overlay.show { display: flex; }
+    .cart-glide-track { width: 100%; overflow: hidden; }
+    .cart-glide-icon {
+      display: inline-block;
+      font-size: 3rem;
+      animation: cartLeftToRight 1.25s ease-in-out forwards;
+    }
+    @keyframes cartLeftToRight {
+      0% { transform: translateX(-18vw); opacity: 0.2; }
+      25% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateX(108vw); opacity: 0; }
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="cartGlideOverlay" class="cart-glide-overlay">
+    <div class="cart-glide-track">
+      <div id="cartGlideIcon" class="cart-glide-icon">🛒</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <header>
+    <div>
+      <div id="headerShopName" class="brand-title">Easy POS</div>
+      <div id="headerClock" class="brand-sub"></div>
+    </div>
+    <div class="header-actions">
+      <button id="themeToggleBtn" class="icon-btn" type="button" title="Theme">🌓</button>
+      <button id="backupBtn" class="icon-btn" type="button" title="Backup">💾</button>
+      <label class="icon-btn" title="Restore" style="cursor:pointer;">
+        📥<input id="restoreFileInput" type="file" accept=".json,application/json" style="display:none;" />
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. BILLING -->
+    <section id="view-pos" class="view active">
+      <div class="card">
+        <h3>වත්මන් බිල්පත</h3>
+        <div id="billItemsContainer"></div>
+        <div class="summary-line">
+          <span>මුළු මුදල</span>
+          <strong id="billTotalText">Rs. 0.00</strong>
+        </div>
+        <div class="field">
+          <label for="paymentModeSelect">ගෙවීම් ක්‍රමය</label>
+          <select id="paymentModeSelect">
+            <option value="cash">මුදල් (Cash)</option>
+            <option value="credit">ණයට (Credit Bill)</option>
+          </select>
+        </div>
+        <div id="creditCustomerFields" style="display:none;">
+          <div class="grid-2">
+            <div class="field">
+              <label for="creditCustomerName">පාරිභෝගික නම</label>
+              <input id="creditCustomerName" type="text" placeholder="නම ඇතුළත් කරන්න" />
+            </div>
+            <div class="field">
+              <label for="creditCustomerPhone">දුරකථන අංකය (WhatsApp)</label>
+              <input id="creditCustomerPhone" type="tel" placeholder="947XXXXXXXX" />
+            </div>
+          </div>
+        </div>
+        <div id="cashTenderFields">
+          <div class="grid-2">
+            <div class="field">
+              <label for="cashGivenInput">දුන් මුදල (Rs.)</label>
+              <input id="cashGivenInput" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label>ඉතුරු මුදල</label>
+              <input id="changeDueDisplay" type="text" readonly value="Rs. 0.00" />
+            </div>
+          </div>
+        </div>
+        <button id="completeBillBtn" class="btn btn-success" type="button">බිල සම්පූර්ණ කරන්න</button>
+        <div class="btn-row">
+          <button id="copyBillBtn" class="icon-btn btn-sm" type="button">📋 බිල්පත කොපි කරන්න</button>
+          <button id="clearBillBtn" class="icon-btn btn-sm" type="button">🗑️ හිස් කරන්න</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>භාණ්ඩ තෝරන්න</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="posSearchInput">නම හෝ Barcode</label>
+            <input id="posSearchInput" type="text" placeholder="සොයන්න / Barcode..." />
+          </div>
+          <div class="field">
+            <label for="posBarcodeQuick">Barcode Scan / Enter</label>
+            <input id="posBarcodeQuick" type="text" placeholder="Barcode ඇතුළත් කර Enter ඔබන්න" />
+          </div>
+        </div>
+        <div id="posProductList"></div>
+      </div>
+    </section>
+
+    <!-- 2. STOCK & EXPENSES -->
+    <section id="view-stock" class="view">
+      <div id="stockLowAlertContainer"></div>
+
+      <div class="card">
+        <h3>අලුත් භාණ්ඩයක් එක් කරන්න</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="prodName">භාණ්ඩයේ නම</label>
+            <input id="prodName" type="text" placeholder="උදා: සීනි / කිරි පිටි" />
+          </div>
+          <div class="field">
+            <label for="prodBarcode">Barcode</label>
+            <input id="prodBarcode" type="text" placeholder="විකල්ප" />
+          </div>
+          <div class="field">
+            <label for="prodUnitType">ඒකක වර්ගය</label>
+            <select id="prodUnitType">
+              <option value="unit">සාමාන්‍ය (Unit / Packet)</option>
+              <option value="weight">කිරන බඩු (kg / g)</option>
+              <option value="oil">පොල් තෙල් / බෝතල්</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prodPrice">විකුණුම් මිල (Rs.)</label>
+            <input id="prodPrice" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="prodStock">පවතින තොගය (1 = 1 unit/kg/bottle)</label>
+            <input id="prodStock" type="number" min="0" step="0.05" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="prodLowThreshold">අඩු තොග සීමාව</label>
+            <input id="prodLowThreshold" type="number" min="0" step="0.05" value="5" />
+          </div>
+        </div>
+        <button id="addProductBtn" class="btn" type="button">භාණ්ඩය සුරකින්න</button>
+      </div>
+
+      <div class="card">
+        <h3>තොග ලැයිස්තුව</h3>
+        <div id="stockListContainer"></div>
+      </div>
+
+      <div class="card">
+        <h3>ආදායම් / වියදම් සටහන</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="ledgerType">වර්ගය</label>
+            <select id="ledgerType">
+              <option value="expense">වියදම් (Expense)</option>
+              <option value="income">ආදායම් (Income)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ledgerDate">දිනය</label>
+            <input id="ledgerDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="ledgerCategory">කාණ්ඩය</label>
+            <select id="ledgerCategory"></select>
+          </div>
+          <div class="field">
+            <label for="ledgerAmount">මුදල (Rs.)</label>
+            <input id="ledgerAmount" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="ledgerNote">සටහන</label>
+          <input id="ledgerNote" type="text" placeholder="විස්තරය..." />
+        </div>
+        <button id="addLedgerBtn" class="btn" type="button">සටහන එක් කරන්න</button>
+
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+          <label style="font-size:0.85rem; color:var(--muted);">අලුත් කාණ්ඩයක් සාදන්න</label>
+          <div class="btn-row">
+            <input id="newCategoryName" type="text" placeholder="නව කාණ්ඩ නම" style="flex:1; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px 12px;" />
+            <button id="addCategoryBtn" class="icon-btn btn-sm" type="button">+ කාණ්ඩය</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CREDIT CUSTOMERS -->
+    <section id="view-credit" class="view">
+      <div class="card">
+        <h3>ණය පාරිභෝගිකයින්</h3>
+        <div id="creditCustomersContainer"></div>
+      </div>
+    </section>
+
+    <!-- 4. BANK & WHOLESALE LOANS -->
+    <section id="view-loans" class="view">
+      <div class="card">
+        <h3>අලුත් ණයක් එක් කරන්න</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="loanTitle">ණය / බැංකුවේ නම</label>
+            <input id="loanTitle" type="text" placeholder="උදා: BOC / සණස" />
+          </div>
+          <div class="field">
+            <label for="loanFrequency">වාරික ක්‍රමය</label>
+            <select id="loanFrequency">
+              <option value="daily">දෛනික (Daily)</option>
+              <option value="monthly">මාසික (Monthly)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="loanBorrowed">ලබාගත් ණය මුදල (Rs.)</label>
+            <input id="loanBorrowed" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="loanTotalPayable">මුළු ගෙවිය යුතු මුදල (Rs.)</label>
+            <input id="loanTotalPayable" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="loanInstallment">වාරික මුදල (Rs.)</label>
+            <input id="loanInstallment" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="loanAlreadyPaid">දැනටමත් ගෙවා ඇති මුදල (Rs.)</label>
+            <input id="loanAlreadyPaid" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+        <button id="addLoanBtn" class="btn" type="button">ණය සුරකින්න</button>
+      </div>
+
+      <div class="card">
+        <h3>සක්‍රීය ණය ලැයිස්තුව</h3>
+        <div id="loansListContainer"></div>
+      </div>
+    </section>
+
+    <!-- 5. REPORTS -->
+    <section id="view-reports" class="view">
+      <div class="card">
+        <h3>වාර්තා සහ බිල්පත්</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="reportDateInput">දිනය තෝරන්න (කැලැන්ඩරය)</label>
+            <input id="reportDateInput" type="date" />
+          </div>
+          <div class="field">
+            <label for="reportMonthInput">මාසය තෝරන්න</label>
+            <input id="reportMonthInput" type="month" />
+          </div>
+        </div>
+        <div id="dailyReportSummary"></div>
+        <div id="monthlyReportSummary" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);"></div>
+      </div>
+
+      <div class="card">
+        <h3 id="dailyBillsHeading">තෝරාගත් දින බිල්පත්</h3>
+        <div id="dailyBillsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="pos" type="button"><span class="ico">🧾</span><span>බිල්පත්</span></button>
+    <button class="nav-btn" data-view="stock" type="button"><span class="ico">📦</span><span>තොග/වියදම්</span></button>
+    <button class="nav-btn" data-view="credit" type="button"><span class="ico">👥</span><span>ණය</span></button>
+    <button class="nav-btn" data-view="loans" type="button"><span class="ico">🏦</span><span>බැංකු ණය</span></button>
+    <button class="nav-btn" data-view="reports" type="button"><span class="ico">📊</span><span>වාර්තා</span></button>
+  </nav>
+
+  <!-- ONE-TIME FIRST-LAUNCH SHOP SETUP MODAL -->
+  <div id="setupModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>කඩේ විස්තර ඇතුළත් කරන්න</h3>
+      <p style="font-size:0.85rem; color:var(--muted);">මෙම විස්තර පළමු වරට ඇප් එක ආරම්භ කරන විට පමණක් සකස් වේ.</p>
+      <div class="field">
+        <label for="setupShopName">කඩේ නම *</label>
+        <input id="setupShopName" type="text" placeholder="උදා: සුපිරි වෙළඳ සැල" />
+      </div>
+      <div class="field">
+        <label for="setupShopAddress">ලිපිනය</label>
+        <input id="setupShopAddress" type="text" placeholder="නගරය / ප්‍රදේශය" />
+      </div>
+      <div class="field">
+        <label for="setupShopPhone">දුරකථන අංකය</label>
+        <input id="setupShopPhone" type="tel" placeholder="07XXXXXXXX" />
+      </div>
+      <button id="saveSetupBtn" class="btn btn-success" type="button">සුරකින්න</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "easy_pos_v1_data";
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function currentMonthISO() {
+      return todayISO().slice(0, 7);
+    }
+
+    function fmtRs(n) {
+      const val = Number(n || 0);
+      return "Rs. " + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function defaultState() {
+      return {
+        setupCompleted: false,
+        shop: { name: "Easy POS", address: "", phone: "" },
+        theme: "dark",
+        lastSeenDate: "",
+        products: [
+          { id: "p1", name: "සීනි (Sugar)", barcode: "1001", unitType: "weight", price: 280, stock: 10, lowThreshold: 2 },
+          { id: "p2", name: "කිරි පිටි 400g", barcode: "1002", unitType: "unit", price: 1050, stock: 8, lowThreshold: 2 },
+          { id: "p3", name: "පොල් තෙල් බෝතල්", barcode: "1003", unitType: "oil", price: 650, stock: 6, lowThreshold: 2 }
+        ],
+        bill: [],
+        bills: [],
+        creditCustomers: [],
+        loans: [],
+        ledger: [],
+        categories: ["වියදම් (General)", "ප්‍රවාහනය", "විදුලිය/ජලය", "ආදායම් (Other)"]
+      };
+    }
+
+    let state = loadState();
+    let lastCompletedBillText = "";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2400);
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("light", state.theme === "light");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const dateStr = todayISO();
+      const timeStr = now.toLocaleTimeString("si-LK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("headerShopName").textContent = state.shop.name || "Easy POS";
+      document.getElementById("headerClock").textContent = `${dateStr} • ${timeStr}`;
+    }
+
+    function checkNewDayCartGlide() {
+      const today = todayISO();
+      if (state.lastSeenDate && state.lastSeenDate !== today) {
+        const overlay = document.getElementById("cartGlideOverlay");
+        const icon = document.getElementById("cartGlideIcon");
+        icon.style.animation = "none";
+        void icon.offsetWidth;
+        icon.style.animation = "cartLeftToRight 1.25s ease-in-out forwards";
+        overlay.classList.add("show");
+        setTimeout(() => overlay.classList.remove("show"), 1350);
+      }
+      state.lastSeenDate = today;
+      saveState();
+    }
+
+    function checkFirstLaunchSetup() {
+      if (!state.setupCompleted) {
+        document.getElementById("setupModal").classList.add("open");
+      }
+    }
+
+    function unitStep(unitType) {
+      if (unitType === "weight") return 0.25;
+      if (unitType === "oil") return 0.25;
+      return 1;
+    }
+
+    function formatQty(qty, unitType) {
+      const q = Number(qty || 0);
+      if (unitType === "weight") {
+        if (q < 1) return `${Math.round(q * 1000)}g`;
+        return `${Number(q.toFixed(2))}kg`;
+      }
+      if (unitType === "oil") {
+        if (Math.abs(q - 0.25) < 0.001) return "කාල (1/4)";
+        if (Math.abs(q - 0.5) < 0.001) return "බාග (1/2)";
+        return `${Number(q.toFixed(2))} බෝතල්`;
+      }
+      return `${q}`;
+    }
+
+    function addToBill(productId) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      if (Number(prod.stock) <= 0) {
+        showToast("තොග අවසන් වී ඇත!");
+        return;
+      }
+      const step = unitStep(prod.unitType);
+      const existing = state.bill.find(item => item.productId === prod.id);
+      const currentQty = existing ? Number(existing.qty) : 0;
+      const nextQty = Number((currentQty + step).toFixed(3));
+      if (nextQty > Number(prod.stock) + 1e-6) {
+        showToast(`පවතින තොගය ඉක්මවිය නොහැක (උපරිම: ${formatQty(prod.stock, prod.unitType)})`);
+        return;
+      }
+      if (existing) {
+        existing.qty = nextQty;
+      } else {
+        state.bill.push({
+          productId: prod.id,
+          name: prod.name,
+          unitType: prod.unitType,
+          price: Number(prod.price),
+          qty: nextQty
+        });
+      }
+      saveState();
+      renderBill();
+    }
+
+    function changeBillQty(index, delta) {
+      const item = state.bill[index];
+      if (!item) return;
+      const prod = state.products.find(p => p.id === item.productId);
+      const step = unitStep(item.unitType);
+      const nextQty = Number((Number(item.qty) + delta * step).toFixed(3));
+      if (nextQty <= 0) {
+        state.bill.splice(index, 1);
+      } else {
+        if (prod && nextQty > Number(prod.stock) + 1e-6) {
+          showToast("පවතින තොගයට වඩා වැඩි කළ නොහැක!");
+          return;
+        }
+        item.qty = nextQty;
+      }
+      saveState();
+      renderBill();
+    }
+
+    function getBillTotal() {
+      return state.bill.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
+    }
+
+    function renderBill() {
+      const container = document.getElementById("billItemsContainer");
+      if (!state.bill.length) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">බිල්පතට භාණ්ඩ එක් කරන්න.</p>`;
+      } else {
+        container.innerHTML = state.bill.map((item, idx) => {
+          const lineTotal = Number(item.price) * Number(item.qty);
+          return `
+            <div class="bill-row">
+              <div>
+                <div style="font-weight:700;">${item.name}</div>
+                <div style="font-size:0.8rem; color:var(--muted);">${fmtRs(item.price)} × ${formatQty(item.qty, item.unitType)} = ${fmtRs(lineTotal)}</div>
+              </div>
+              <div class="qty-controls">
+                <button class="icon-btn btn-sm" type="button" onclick="changeBillQty(${idx}, -1)">-</button>
+                <strong>${formatQty(item.qty, item.unitType)}</strong>
+                <button class="icon-btn btn-sm" type="button" onclick="changeBillQty(${idx}, 1)">+</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const total = getBillTotal();
+      document.getElementById("billTotalText").textContent = fmtRs(total);
+
+      const mode = document.getElementById("paymentModeSelect").value;
+      document.getElementById("creditCustomerFields").style.display = mode === "credit" ? "block" : "none";
+      document.getElementById("cashTenderFields").style.display = mode === "cash" ? "block" : "none";
+
+      const cashGiven = Number(document.getElementById("cashGivenInput").value || 0);
+      const change = Math.max(0, cashGiven - total);
+      document.getElementById("changeDueDisplay").value = fmtRs(change);
+    }
+
+    function buildBillReceiptText(billObj) {
+      const lines = [
+        `*${state.shop.name || "Easy POS"}*`,
+        state.shop.address ? state.shop.address : "",
+        `දිනය: ${billObj.date}`,
+        "------------------------",
+        ...billObj.items.map(i => `${i.name} (${formatQty(i.qty, i.unitType)}) - ${fmtRs(i.price * i.qty)}`),
+        "------------------------",
+        `මුළු මුදල: ${fmtRs(billObj.total)}`
+      ];
+      if (billObj.mode === "cash") {
+        lines.push(`දුන් මුදල: ${fmtRs(billObj.cashGiven)}`);
+        lines.push(`ඉතුරු මුදල: ${fmtRs(billObj.changeDue)}`);
+      } else {
+        lines.push(`ගෙවීම් ක්‍රමය: ණයට (${billObj.customerName || ""})`);
+      }
+      return lines.filter(Boolean).join("\n");
+    }
+
+    function completeBill() {
+      if (!state.bill.length) {
+        showToast("බිල්පතේ භාණ්ඩ නොමැත!");
+        return;
+      }
+      const total = getBillTotal();
+      const mode = document.getElementById("paymentModeSelect").value;
+      const cashGiven = Number(document.getElementById("cashGivenInput").value || 0);
+      const changeDue = Math.max(0, cashGiven - total);
+      const customerName = document.getElementById("creditCustomerName").value.trim();
+      const customerPhone = document.getElementById("creditCustomerPhone").value.trim();
+
+      if (mode === "credit" && !customerName) {
+        showToast("ණය බිල්පත සඳහා පාරිභෝගික නම ඇතුළත් කරන්න!");
+        return;
+      }
+
+      state.bill.forEach(item => {
+        const prod = state.products.find(p => p.id === item.productId);
+        if (prod) {
+          prod.stock = Math.max(0, Number((Number(prod.stock) - Number(item.qty)).toFixed(3)));
+        }
+      });
+
+      const billRecord = {
+        id: "b_" + Date.now(),
+        date: todayISO(),
+        month: currentMonthISO(),
+        mode,
+        total,
+        cashGiven: mode === "cash" ? cashGiven : 0,
+        changeDue: mode === "cash" ? changeDue : 0,
+        customerName: mode === "credit" ? customerName : "",
+        customerPhone: mode === "credit" ? customerPhone : "",
+        items: JSON.parse(JSON.stringify(state.bill))
+      };
+
+      state.bills.unshift(billRecord);
+      lastCompletedBillText = buildBillReceiptText(billRecord);
+
+      if (mode === "credit") {
+        const key = customerName.toLowerCase();
+        let cust = state.creditCustomers.find(c => c.name.toLowerCase() === key);
+        if (!cust) {
+          cust = { id: "c_" + Date.now(), name: customerName, phone: customerPhone, bills: [] };
+          state.creditCustomers.push(cust);
+        }
+        if (customerPhone) cust.phone = customerPhone;
+        cust.bills.push({
+          billId: billRecord.id,
+          date: billRecord.date,
+          amount: total,
+          remaining: total,
+          items: billRecord.items
+        });
+      }
+
+      state.bill = [];
+      document.getElementById("cashGivenInput").value = "";
+      document.getElementById("creditCustomerName").value = "";
+      document.getElementById("creditCustomerPhone").value = "";
+      saveState();
+      renderAll();
+      showToast("බිල සම්පූර්ණ කරන ලදී!");
+    }
+
+    function renderPosProducts() {
+      const q = (document.getElementById("posSearchInput").value || "").trim().toLowerCase();
+      const listEl = document.getElementById("posProductList");
+      const filtered = state.products.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.barcode || "").toLowerCase().includes(q)
+      );
+      listEl.innerHTML = filtered.map(p => `
+        <div class="bill-row">
+          <div>
+            <div style="font-weight:700;">${p.name}</div>
+            <div style="font-size:0.8rem; color:var(--muted);">${fmtRs(p.price)} • තොග: ${formatQty(p.stock, p.unitType)}</div>
+          </div>
+          <button class="btn btn-sm" type="button" onclick="addToBill('${p.id}')">+ එකතු කරන්න</button>
+        </div>
+      `).join("") || `<p style="color:var(--muted);">භාණ්ඩ හමු නොවීය.</p>`;
+    }
+
+    function renderStock() {
+      const lowItems = state.products.filter(p => Number(p.stock) <= Number(p.lowThreshold || 0));
+      const alertEl = document.getElementById("stockLowAlertContainer");
+      if (lowItems.length) {
+        alertEl.innerHTML = `
+          <div class="alert-box">
+            <strong>⚠️ අඩු තොග දැනුම් දීම:</strong>
+            ${lowItems.map(i => `${i.name} (${formatQty(i.stock, i.unitType)})`).join(", ")}
+          </div>
+        `;
+      } else {
+        alertEl.innerHTML = "";
+      }
+
+      const listEl = document.getElementById("stockListContainer");
+      listEl.innerHTML = state.products.map(p => `
+        <div class="bill-row">
+          <div>
+            <div style="font-weight:700;">${p.name} <span class="badge">${p.barcode || "No BC"}</span></div>
+            <div style="font-size:0.8rem; color:var(--muted);">${fmtRs(p.price)} • තොග: ${formatQty(p.stock, p.unitType)}</div>
+          </div>
+          <button class="icon-btn btn-sm" type="button" onclick="restockProduct('${p.id}')">+ තොග</button>
+        </div>
+      `).join("");
+
+      const catSelect = document.getElementById("ledgerCategory");
+      catSelect.innerHTML = state.categories.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function restockProduct(id) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      const addVal = Number(prompt(`${prod.name} සඳහා එකතු කරන තොග ප්‍රමාණය:` , "1") || 0);
+      if (addVal > 0) {
+        prod.stock = Number((Number(prod.stock) + addVal).toFixed(3));
+        saveState();
+        renderStock();
+        renderPosProducts();
+        showToast("තොගය යාවත්කාලීන කරන ලදී.");
+      }
+    }
+
+    function renderCreditCustomers() {
+      const el = document.getElementById("creditCustomersContainer");
+      if (!state.creditCustomers.length) {
+        el.innerHTML = `<p style="color:var(--muted);">ණය ගනුදෙනුකරුවන් නොමැත.</p>`;
+        return;
+      }
+      el.innerHTML = state.creditCustomers.map((c, cIdx) => {
+        const totalDue = c.bills.reduce((s, b) => s + Number(b.remaining || 0), 0);
+        const billsHtml = c.bills.map(b => `
+          <div style="padding:8px 10px; margin-top:8px; border-radius:10px; background:var(--surface-2); font-size:0.85rem;">
+            <div><strong>දිනය:</strong> ${b.date} | <strong>බිල:</strong> ${fmtRs(b.amount)} | <strong>ඉතිරි:</strong> ${fmtRs(b.remaining)}</div>
+            <div style="color:var(--muted); margin-top:3px;">${b.items.map(i => `${i.name} (${formatQty(i.qty, i.unitType)})`).join(", ")}</div>
+          </div>
+        `).join("");
+
+        const waMsg = encodeURIComponent(
+          `*${state.shop.name || "Easy POS"} - ණය විස්තරය*
+පාරිභෝගිකයා: ${c.name}
+මුළු ඉතිරි ණය: ${fmtRs(totalDue)}
+` +
+          c.bills.map(b => `• ${b.date}: බිල ${fmtRs(b.amount)} / ඉතිරි ${fmtRs(b.remaining)}`).join("\n")
+        );
+        const waPhone = (c.phone || "").replace(/[^0-9]/g, "");
+        const waHref = waPhone ? `https://wa.me/${waPhone}?text=${waMsg}` : `https://wa.me/?text=${waMsg}`;
+
+        return `
+          <div class="card" style="background:var(--surface-2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-weight:800; font-size:1.02rem;">${c.name}</div>
+                <div style="font-size:0.8rem; color:var(--muted);">${c.phone || ""}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.75rem; color:var(--muted);">මුළු ඉතිරිය</div>
+                <strong style="color:var(--warning);">${fmtRs(totalDue)}</strong>
+              </div>
+            </div>
+            ${billsHtml}
+            <div class="btn-row">
+              <button class="btn btn-success btn-sm" type="button" onclick="payCustomerCredit(${cIdx})">මුදල් ගෙවීමක් සටහන් කරන්න</button>
+              <a class="icon-btn btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="${waHref}">WhatsApp</a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function payCustomerCredit(cIdx) {
+      const cust = state.creditCustomers[cIdx];
+      if (!cust) return;
+      const amt = Number(prompt(`${cust.name} ගෙවන මුදල (Rs.):`, "") || 0);
+      if (amt <= 0) return;
+      let remPay = amt;
+      for (const b of cust.bills) {
+        if (remPay <= 0) break;
+        const take = Math.min(Number(b.remaining || 0), remPay);
+        b.remaining = Number((Number(b.remaining || 0) - take).toFixed(2));
+        remPay = Number((remPay - take).toFixed(2));
+      }
+      state.ledger.unshift({
+        id: "l_" + Date.now(),
+        type: "income",
+        date: todayISO(),
+        month: currentMonthISO(),
+        category: "ණය අයකිරීම්",
+        amount: amt,
+        note: `${cust.name} ණය ගෙවීම`
+      });
+      saveState();
+      renderAll();
+      showToast("ණය ගෙවීම සටහන් කරන ලදී.");
+    }
+
+    function renderLoans() {
+      const el = document.getElementById("loansListContainer");
+      if (!state.loans.length) {
+        el.innerHTML = `<p style="color:var(--muted);">ණය සටහන් නොමැත.</p>`;
+        return;
+      }
+      el.innerHTML = state.loans.map((ln, idx) => {
+        const balance = Math.max(0, Number(ln.totalPayable || 0) - Number(ln.paid || 0));
+        const freqLabel = ln.frequency === "daily" ? "දෛනික (Daily)" : "මාසික (Monthly)";
+        const lastPay = ln.payments && ln.payments.length ? ln.payments[ln.payments.length - 1] : null;
+        return `
+          <div class="card" style="background:var(--surface-2);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <span class="badge">${freqLabel}</span>
+                <div style="font-weight:800; font-size:1.05rem; margin-top:4px;">${ln.title}</div>
+                <div style="font-size:0.82rem; color:var(--muted);">ලබාගත් ණය මුදල: ${fmtRs(ln.borrowed)}</div>
+                <div style="font-size:0.82rem; color:var(--muted);">වාරිකය: ${fmtRs(ln.installment)}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.75rem; color:var(--muted);">ඉතිරි ණය</div>
+                <strong style="color:#818cf8;">${fmtRs(balance)}</strong>
+              </div>
+            </div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:8px;">
+              මුළු ගෙවිය යුතු: ${fmtRs(ln.totalPayable)} • ගෙවා ඇති: ${fmtRs(ln.paid)}
+              ${lastPay ? ` • අවසන් ගෙවූ දිනය: ${lastPay.date}` : ""}
+            </div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field" style="margin-bottom:0;">
+                <label>වාරිකය ගෙවූ දිනය</label>
+                <input id="loanPayDate_${idx}" type="date" value="${todayISO()}" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>ගෙවන මුදල (Rs.)</label>
+                <input id="loanPayAmt_${idx}" type="number" min="0" step="0.01" value="${Number(ln.installment || 0)}" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-sm" type="button" onclick="payLoanInstallment(${idx})">වාරිකය ගෙවන්න</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="deleteLoan(${idx})">මකන්න</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function payLoanInstallment(idx) {
+      const ln = state.loans[idx];
+      if (!ln) return;
+      const payDate = document.getElementById(`loanPayDate_${idx}`).value || todayISO();
+      const payAmt = Number(document.getElementById(`loanPayAmt_${idx}`).value || 0);
+      if (payAmt <= 0) {
+        showToast("නිවැරදි වාරික මුදලක් ඇතුළත් කරන්න.");
+        return;
+      }
+      ln.paid = Number((Number(ln.paid || 0) + payAmt).toFixed(2));
+      ln.payments = ln.payments || [];
+      ln.payments.push({ date: payDate, amount: payAmt });
+      state.ledger.unshift({
+        id: "l_" + Date.now(),
+        type: "expense",
+        date: payDate,
+        month: payDate.slice(0, 7),
+        category: "බැංකු ණය වාරික",
+        amount: payAmt,
+        note: `${ln.title} (${payDate})`
+      });
+      saveState();
+      renderLoans();
+      renderReports();
+      showToast("ණය වාරිකය සටහන් කරන ලදී.");
+    }
+
+    function deleteLoan(idx) {
+      if (!confirm("මෙම ණය සටහන මකන්නද?")) return;
+      state.loans.splice(idx, 1);
+      saveState();
+      renderLoans();
+    }
+
+    function renderReports() {
+      const selDate = document.getElementById("reportDateInput").value || todayISO();
+      const selMonth = document.getElementById("reportMonthInput").value || currentMonthISO();
+
+      const dayBills = state.bills.filter(b => b.date === selDate);
+      const daySales = dayBills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const dayLedgerInc = state.ledger.filter(x => x.date === selDate && x.type === "income").reduce((s, x) => s + Number(x.amount || 0), 0);
+      const dayLedgerExp = state.ledger.filter(x => x.date === selDate && x.type === "expense").reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      document.getElementById("dailyReportSummary").innerHTML = `
+        <div><strong>දෛනික වාර්තාව (${selDate}):</strong></div>
+        <div class="summary-line"><span>බිල්පත් විකුණුම්:</span><strong>${fmtRs(daySales)}</strong></div>
+        <div class="summary-line"><span>අමතර ආදායම්:</span><strong>${fmtRs(dayLedgerInc)}</strong></div>
+        <div class="summary-line"><span>වියදම්:</span><strong>${fmtRs(dayLedgerExp)}</strong></div>
+      `;
+
+      const monthBills = state.bills.filter(b => b.month === selMonth);
+      const monthSales = monthBills.reduce((s, b) => s + Number(b.total || 0), 0);
+      const monthInc = state.ledger.filter(x => x.month === selMonth && x.type === "income").reduce((s, x) => s + Number(x.amount || 0), 0);
+      const monthExp = state.ledger.filter(x => x.month === selMonth && x.type === "expense").reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      document.getElementById("monthlyReportSummary").innerHTML = `
+        <div><strong>මාසික වාර්තාව (${selMonth}):</strong></div>
+        <div class="summary-line"><span>මාසික විකුණුම්:</span><strong>${fmtRs(monthSales)}</strong></div>
+        <div class="summary-line"><span>මාසික අමතර ආදායම්:</span><strong>${fmtRs(monthInc)}</strong></div>
+        <div class="summary-line"><span>මාසික වියදම්:</span><strong>${fmtRs(monthExp)}</strong></div>
+      `;
+
+      document.getElementById("dailyBillsHeading").textContent = `බිල්පත් (${selDate})`;
+      document.getElementById("dailyBillsList").innerHTML = dayBills.map(b => `
+        <div class="bill-row">
+          <div>
+            <div style="font-weight:700;">${fmtRs(b.total)} <span class="badge">${b.mode === "cash" ? "මුදල්" : "ණයට"}</span></div>
+            <div style="font-size:0.8rem; color:var(--muted);">${b.items.map(i => `${i.name} (${formatQty(i.qty, i.unitType)})`).join(", ")}</div>
+          </div>
+          <div style="font-size:0.8rem; color:var(--muted);">${b.mode === "cash" ? `දුන්: ${fmtRs(b.cashGiven)} / ඉතුරු: ${fmtRs(b.changeDue)}` : b.customerName}</div>
+        </div>
+      `).join("") || `<p style="color:var(--muted);">මෙම දිනයේ බිල්පත් නොමැත.</p>`;
+    }
+
+    function renderAll() {
+      applyTheme();
+      updateClock();
+      renderBill();
+      renderPosProducts();
+      renderStock();
+      renderCreditCustomers();
+      renderLoans();
+      renderReports();
+    }
+
+    // Event wiring
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const viewId = "view-" + btn.dataset.view;
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById(viewId).classList.add("active");
+      });
+    });
+
+    document.getElementById("saveSetupBtn").addEventListener("click", () => {
+      const name = document.getElementById("setupShopName").value.trim();
+      if (!name) {
+        showToast("කඩේ නම ඇතුළත් කරන්න!");
+        return;
+      }
+      state.shop = {
+        name,
+        address: document.getElementById("setupShopAddress").value.trim(),
+        phone: document.getElementById("setupShopPhone").value.trim()
+      };
+      state.setupCompleted = true;
+      saveState();
+      document.getElementById("setupModal").classList.remove("open");
+      updateClock();
+      showToast("කඩේ විස්තර සුරකින ලදී!");
+    });
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      state.theme = state.theme === "light" ? "dark" : "light";
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("backupBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `easy-pos-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("restoreFileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...defaultState(), ...parsed };
+          saveState();
+          renderAll();
+          showToast("දත්ත Restore කරන ලදී!");
+        } catch (err) {
+          showToast("වලංගු Backup ෆයිල් එකක් නොවේ!");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("paymentModeSelect").addEventListener("change", renderBill);
+    document.getElementById("cashGivenInput").addEventListener("input", renderBill);
+    document.getElementById("completeBillBtn").addEventListener("click", completeBill);
+
+    document.getElementById("clearBillBtn").addEventListener("click", () => {
+      state.bill = [];
+      saveState();
+      renderBill();
+    });
+
+    document.getElementById("copyBillBtn").addEventListener("click", async () => {
+      let textToCopy = lastCompletedBillText;
+      if (!textToCopy && state.bill.length) {
+        textToCopy = buildBillReceiptText({
+          date: todayISO(),
+          items: state.bill,
+          total: getBillTotal(),
+          mode: document.getElementById("paymentModeSelect").value,
+          cashGiven: Number(document.getElementById("cashGivenInput").value || 0),
+          changeDue: Math.max(0, Number(document.getElementById("cashGivenInput").value || 0) - getBillTotal()),
+          customerName: document.getElementById("creditCustomerName").value.trim()
+        });
+      }
+      if (!textToCopy) {
+        showToast("කොපි කිරීමට බිල්පතක් නොමැත!");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        showToast("බිල්පත Copy කරන ලදී!");
+      } catch (e) {
+        showToast("Copy කිරීමට නොහැකි විය.");
+      }
+    });
+
+    document.getElementById("posSearchInput").addEventListener("input", renderPosProducts);
+    document.getElementById("posBarcodeQuick").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const code = e.target.value.trim();
+        const found = state.products.find(p => (p.barcode || "") === code);
+        if (found) {
+          addToBill(found.id);
+          e.target.value = "";
+        } else {
+          showToast("Barcode හමු නොවීය.");
+        }
+      }
+    });
+
+    document.getElementById("addProductBtn").addEventListener("click", () => {
+      const name = document.getElementById("prodName").value.trim();
+      const price = Number(document.getElementById("prodPrice").value || 0);
+      const stock = Number(document.getElementById("prodStock").value || 0);
+      if (!name || price <= 0) {
+        showToast("භාණ්ඩයේ නම සහ මිල ඇතුළත් කරන්න.");
+        return;
+      }
+      state.products.unshift({
+        id: "p_" + Date.now(),
+        name,
+        barcode: document.getElementById("prodBarcode").value.trim(),
+        unitType: document.getElementById("prodUnitType").value,
+        price,
+        stock,
+        lowThreshold: Number(document.getElementById("prodLowThreshold").value || 0)
+      });
+      saveState();
+      document.getElementById("prodName").value = "";
+      document.getElementById("prodBarcode").value = "";
+      document.getElementById("prodPrice").value = "";
+      document.getElementById("prodStock").value = "";
+      renderStock();
+      renderPosProducts();
+      showToast("භාණ්ඩය එක් කරන ලදී.");
+    });
+
+    document.getElementById("addCategoryBtn").addEventListener("click", () => {
+      const cat = document.getElementById("newCategoryName").value.trim();
+      if (!cat) return;
+      if (!state.categories.includes(cat)) {
+        state.categories.push(cat);
+        saveState();
+        renderStock();
+      }
+      document.getElementById("newCategoryName").value = "";
+      showToast("කාණ්ඩය එක් කරන ලදී.");
+    });
+
+    document.getElementById("addLedgerBtn").addEventListener("click", () => {
+      const amt = Number(document.getElementById("ledgerAmount").value || 0);
+      if (amt <= 0) {
+        showToast("මුදල ඇතුළත් කරන්න.");
+        return;
+      }
+      const d = document.getElementById("ledgerDate").value || todayISO();
+      state.ledger.unshift({
+        id: "l_" + Date.now(),
+        type: document.getElementById("ledgerType").value,
+        date: d,
+        month: d.slice(0, 7),
+        category: document.getElementById("ledgerCategory").value,
+        amount: amt,
+        note: document.getElementById("ledgerNote").value.trim()
+      });
+      saveState();
+      document.getElementById("ledgerAmount").value = "";
+      document.getElementById("ledgerNote").value = "";
+      renderReports();
+      showToast("සටහන සුරකින ලදී.");
+    });
+
+    document.getElementById("addLoanBtn").addEventListener("click", () => {
+      const title = document.getElementById("loanTitle").value.trim();
+      const totalPayable = Number(document.getElementById("loanTotalPayable").value || 0);
+      const installment = Number(document.getElementById("loanInstallment").value || 0);
+      if (!title || totalPayable <= 0) {
+        showToast("ණය නම සහ මුළු ගෙවිය යුතු මුදල ඇතුළත් කරන්න.");
+        return;
+      }
+      const alreadyPaid = Number(document.getElementById("loanAlreadyPaid").value || 0);
+      state.loans.unshift({
+        id: "ln_" + Date.now(),
+        title,
+        frequency: document.getElementById("loanFrequency").value,
+        borrowed: Number(document.getElementById("loanBorrowed").value || 0),
+        totalPayable,
+        installment,
+        paid: alreadyPaid,
+        payments: alreadyPaid > 0 ? [{ date: todayISO(), amount: alreadyPaid }] : []
+      });
+      saveState();
+      document.getElementById("loanTitle").value = "";
+      document.getElementById("loanBorrowed").value = "";
+      document.getElementById("loanTotalPayable").value = "";
+      document.getElementById("loanInstallment").value = "";
+      document.getElementById("loanAlreadyPaid").value = "";
+      renderLoans();
+      showToast("ණය සටහන එක් කරන ලදී.");
+    });
+
+    document.getElementById("ledgerDate").value = todayISO();
+    document.getElementById("reportDateInput").value = todayISO();
+    document.getElementById("reportMonthInput").value = currentMonthISO();
+    document.getElementById("reportDateInput").addEventListener("change", renderReports);
+    document.getElementById("reportMonthInput").addEventListener("change", renderReports);
+
+    checkFirstLaunchSetup();
+    checkNewDayCartGlide();
+    renderAll();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
